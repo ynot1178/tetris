@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💎 우주 보석 테트리스</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #07020f;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #e8d5ff;
+  padding: 16px;
+}
+h1 {
+  font-size: 22px;
+  font-weight: 500;
+  color: #e8d5ff;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+#top-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  justify-content: center;
+}
+.stat-card {
+  background: rgba(30,15,60,0.85);
+  border: 0.5px solid rgba(180,130,255,0.35);
+  border-radius: 10px;
+  padding: 8px 18px;
+  text-align: center;
+  min-width: 80px;
+}
+.stat-label { font-size: 11px; color: rgba(200,170,255,0.7); letter-spacing: 1px; text-transform: uppercase; }
+.stat-val { font-size: 20px; font-weight: 500; color: #e8d5ff; }
+#main-area {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+canvas#board {
+  display: block;
+  border: 1.5px solid rgba(160,100,255,0.5);
+  border-radius: 6px;
+  background: #07020f;
+  image-rendering: pixelated;
+}
+#side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 90px;
+}
+.panel-box {
+  background: rgba(30,15,60,0.85);
+  border: 0.5px solid rgba(180,130,255,0.3);
+  border-radius: 10px;
+  padding: 10px 10px 8px;
+  text-align: center;
+}
+.panel-title { font-size: 10px; color: rgba(200,170,255,0.6); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+canvas#next-canvas { display: block; margin: 0 auto; }
+#ctrl-btns { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-btn {
+  background: rgba(120,60,220,0.25);
+  border: 0.5px solid rgba(160,100,255,0.5);
+  border-radius: 8px;
+  color: #d0b0ff;
+  font-size: 12px;
+  padding: 8px 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.ctrl-btn:hover { background: rgba(120,60,220,0.5); }
+#board-wrap { position: relative; }
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5,0,18,0.85);
+  border-radius: 6px;
+  z-index: 10;
+}
+#overlay h2 { color: #e8d5ff; font-size: 22px; font-weight: 500; margin-bottom: 8px; }
+#overlay p { color: rgba(200,170,255,0.7); font-size: 13px; margin-bottom: 18px; text-align: center; padding: 0 16px; }
+.start-btn {
+  background: rgba(130,60,230,0.6);
+  border: 1px solid rgba(200,150,255,0.6);
+  border-radius: 10px;
+  color: #f0e0ff;
+  font-size: 15px;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.start-btn:hover { background: rgba(160,80,255,0.7); }
+#mobile-ctrl {
+  display: none;
+  margin-top: 14px;
+  gap: 8px;
+  justify-content: center;
+}
+.mob-btn {
+  width: 52px; height: 52px;
+  background: rgba(120,60,220,0.3);
+  border: 0.5px solid rgba(160,100,255,0.5);
+  border-radius: 12px;
+  color: #d0b0ff;
+  font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.1s;
+}
+.mob-btn:active { background: rgba(160,80,255,0.5); }
+#help {
+  font-size: 10px;
+  color: rgba(200,170,255,0.55);
+  line-height: 1.8;
+  text-align: left;
+  padding: 10px 12px;
+}
+#help .ht { color: rgba(200,170,255,0.75); font-size: 10px; letter-spacing: 1px; margin-bottom: 4px; text-transform: uppercase; }
+@media (max-width: 520px) {
+  #mobile-ctrl { display: flex; flex-wrap: wrap; }
+  .stat-card { min-width: 64px; padding: 6px 10px; }
+  .stat-val { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<h1>💎 우주 보석 테트리스</h1>
+<div id="top-bar">
+  <div class="stat-card"><div class="stat-label">점수</div><div class="stat-val" id="score-val">0</div></div>
+  <div class="stat-card"><div class="stat-label">레벨</div><div class="stat-val" id="level-val">1</div></div>
+  <div class="stat-card"><div class="stat-label">라인</div><div class="stat-val" id="lines-val">0</div></div>
+</div>
+<div id="main-area">
+  <div id="board-wrap">
+    <canvas id="board" width="240" height="480"></canvas>
+    <div id="overlay">
+      <h2>💎 보석 테트리스</h2>
+      <p>우주에서 떨어지는 보석을 쌓아보세요!</p>
+      <button class="start-btn" id="start-btn">게임 시작</button>
+    </div>
+  </div>
+  <div id="side-panel">
+    <div class="panel-box">
+      <div class="panel-title">다음</div>
+      <canvas id="next-canvas" width="80" height="80"></canvas>
+    </div>
+    <div id="ctrl-btns">
+      <button class="ctrl-btn" id="pause-btn">일시정지</button>
+      <button class="ctrl-btn" id="restart-btn">재시작</button>
+    </div>
+    <div class="panel-box">
+      <div id="help">
+        <div class="ht">조작법</div>
+        ← → 이동<br>
+        ↑ 회전<br>
+        ↓ 빠르게<br>
+        Space 즉시낙하
+      </div>
+    </div>
+  </div>
+</div>
+<div id="mobile-ctrl">
+  <div class="mob-btn" id="m-left">◀</div>
+  <div class="mob-btn" id="m-down">▼</div>
+  <div class="mob-btn" id="m-rotate">↻</div>
+  <div class="mob-btn" id="m-right">▶</div>
+  <div class="mob-btn" id="m-drop" style="width:64px;font-size:12px;font-weight:500;">DROP</div>
+</div>
+
+<script>
+(function() {
+const COLS = 10, ROWS = 20, SZ = 24;
+const board = document.getElementById('board');
+const bctx = board.getContext('2d');
+const nc = document.getElementById('next-canvas');
+const nctx = nc.getContext('2d');
+
+const GEMS = [
+  { name:'ruby',    face:'♦', bg:'#c0192f', rim:'#ff6680', shine:'#ffb3c0' },
+  { name:'sapphire',face:'◆', bg:'#1a3ccc', rim:'#6699ff', shine:'#b3c8ff' },
+  { name:'emerald', face:'◈', bg:'#0e7a3a', rim:'#44dd88', shine:'#b3ffd8' },
+  { name:'amethyst',face:'⬡', bg:'#7020c0', rim:'#cc77ff', shine:'#eed0ff' },
+  { name:'diamond', face:'◇', bg:'#30c0c0', rim:'#99eeff', shine:'#ddfcff' },
+  { name:'topaz',   face:'★', bg:'#c07010', rim:'#ffcc44', shine:'#fff0b3' },
+  { name:'pearl',   face:'●', bg:'#c0a8c8', rim:'#f0e0ff', shine:'#ffffff' },
+];
+
+const SHAPES = [
+  [[1,1,1,1]],
+  [[1,1],[1,1]],
+  [[0,1,0],[1,1,1]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]],
+  [[0,1,1],[1,1,0]],
+  [[1,1,0],[0,1,1]],
+];
+
+let grid, current, next, score, level, lines, gameOver, paused, animId, stars, particles;
+
+function rand(n) { return Math.floor(Math.random()*n); }
+
+function makePiece() {
+  const si = rand(SHAPES.length), gi = rand(GEMS.length);
+  return { shape: SHAPES[si].map(r=>[...r]), gem: GEMS[gi], x: Math.floor((COLS-SHAPES[si][0].length)/2), y: 0 };
+}
+
+function initStars() {
+  stars = Array.from({length:80}, ()=>({
+    x: Math.random()*COLS*SZ, y: Math.random()*ROWS*SZ,
+    r: Math.random()*1.2+0.3, a: Math.random()*0.7+0.3,
+    tw: Math.random()*3+1, tp: Math.random()*Math.PI*2,
+  }));
+}
+
+function init() {
+  grid = Array.from({length:ROWS}, ()=>Array(COLS).fill(null));
+  score=0; level=1; lines=0; gameOver=false; paused=false;
+  particles=[];
+  current=makePiece(); next=makePiece();
+  updateStats();
+  initStars();
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('pause-btn').textContent='일시정지';
+}
+
+function rotate(shape) {
+  const r=shape[0].length, c=shape.length;
+  const out=Array.from({length:r},()=>Array(c).fill(0));
+  for(let y=0;y<c;y++) for(let x=0;x<r;x++) out[x][c-1-y]=shape[y][x];
+  return out;
+}
+
+function valid(p, dx=0, dy=0, sh=null) {
+  const s=sh||p.shape;
+  for(let y=0;y<s.length;y++) for(let x=0;x<s[y].length;x++) {
+    if(!s[y][x]) continue;
+    const nx=p.x+x+dx, ny=p.y+y+dy;
+    if(nx<0||nx>=COLS||ny>=ROWS) return false;
+    if(ny>=0 && grid[ny][nx]) return false;
+  }
+  return true;
+}
+
+function lock() {
+  for(let y=0;y<current.shape.length;y++)
+    for(let x=0;x<current.shape[y].length;x++)
+      if(current.shape[y][x]) {
+        const gy=current.y+y, gx=current.x+x;
+        if(gy<0){gameOver=true;showOver();return;}
+        grid[gy][gx]=current.gem;
+      }
+  clearLines();
+  current=next; next=makePiece();
+  if(!valid(current)){gameOver=true;showOver();}
+}
+
+function clearLines() {
+  let cleared=0;
+  for(let y=ROWS-1;y>=0;y--) {
+    if(grid[y].every(c=>c)) {
+      spawnLineParticles(y);
+      grid.splice(y,1);
+      grid.unshift(Array(COLS).fill(null));
+      cleared++; y++;
+    }
+  }
+  if(cleared>0) {
+    score+=[0,100,300,500,800][Math.min(cleared,4)]*level;
+    lines+=cleared;
+    level=Math.floor(lines/10)+1;
+    updateStats();
+  }
+}
+
+function spawnLineParticles(row) {
+  for(let x=0;x<COLS;x++) {
+    for(let i=0;i<5;i++) {
+      particles.push({
+        x:(x+0.5)*SZ, y:(row+0.5)*SZ,
+        vx:(Math.random()-0.5)*4, vy:(Math.random()-0.5)*4-2,
+        life:1, gem:grid[row][x]||GEMS[rand(GEMS.length)]
+      });
+    }
+  }
+}
+
+function updateStats() {
+  document.getElementById('score-val').textContent=score;
+  document.getElementById('level-val').textContent=level;
+  document.getElementById('lines-val').textContent=lines;
+}
+
+function showOver() {
+  const ov=document.getElementById('overlay');
+  ov.innerHTML=`<h2>게임 오버</h2><p>최종 점수: ${score}</p><button class="start-btn" id="start-btn">다시 시작</button>`;
+  ov.style.display='flex';
+  document.getElementById('start-btn').onclick=()=>{init();startLoop();};
+}
+
+function drawGem(ctx, gem, px, py, sz) {
+  const pad=1.5, inner=sz-pad*2;
+  ctx.fillStyle=gem.bg;
+  ctx.beginPath();
+  ctx.roundRect(px+pad,py+pad,inner,inner,3);
+  ctx.fill();
+  ctx.strokeStyle=gem.rim;
+  ctx.lineWidth=1;
+  ctx.stroke();
+  ctx.fillStyle=gem.shine;
+  ctx.globalAlpha=0.45;
+  ctx.beginPath();
+  ctx.roundRect(px+pad+2,py+pad+2,inner*0.45,inner*0.3,2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.fillStyle=gem.shine;
+  ctx.font=`bold ${Math.round(sz*0.5)}px sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(gem.face,px+sz/2,py+sz/2+1);
+}
+
+let t0=0, dropAcc=0;
+function dropInterval(){return Math.max(100,800-(level-1)*60);}
+
+function loop(ts) {
+  if(gameOver||paused) return;
+  const dt=ts-t0; t0=ts;
+  dropAcc+=dt;
+  if(dropAcc>=dropInterval()){
+    dropAcc=0;
+    if(valid(current,0,1)) current.y++;
+    else lock();
+  }
+  draw(ts);
+  animId=requestAnimationFrame(loop);
+}
+
+function draw(ts) {
+  const W=COLS*SZ, H=ROWS*SZ;
+  bctx.clearRect(0,0,W,H);
+  bctx.fillStyle='#07020f';
+  bctx.fillRect(0,0,W,H);
+
+  for(const s of stars){
+    const tw=0.5+0.5*Math.sin((ts||0)/800*s.tw+s.tp);
+    bctx.fillStyle=`rgba(255,255,255,${s.a*tw})`;
+    bctx.beginPath(); bctx.arc(s.x,s.y,s.r,0,Math.PI*2); bctx.fill();
+  }
+
+  bctx.strokeStyle='rgba(100,60,200,0.12)';
+  bctx.lineWidth=0.5;
+  for(let x=0;x<=COLS;x++){bctx.beginPath();bctx.moveTo(x*SZ,0);bctx.lineTo(x*SZ,H);bctx.stroke();}
+  for(let y=0;y<=ROWS;y++){bctx.beginPath();bctx.moveTo(0,y*SZ);bctx.lineTo(W,y*SZ);bctx.stroke();}
+
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(grid[y][x]) drawGem(bctx,grid[y][x],x*SZ,y*SZ,SZ);
+
+  let ghost={...current,y:current.y};
+  while(valid(ghost,0,1)) ghost.y++;
+  if(ghost.y!==current.y){
+    bctx.globalAlpha=0.22;
+    for(let y=0;y<current.shape.length;y++)
+      for(let x=0;x<current.shape[y].length;x++)
+        if(current.shape[y][x]) drawGem(bctx,current.gem,(current.x+x)*SZ,(ghost.y+y)*SZ,SZ);
+    bctx.globalAlpha=1;
+  }
+
+  for(let y=0;y<current.shape.length;y++)
+    for(let x=0;x<current.shape[y].length;x++)
+      if(current.shape[y][x]) drawGem(bctx,current.gem,(current.x+x)*SZ,(current.y+y)*SZ,SZ);
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life-=0.04;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    bctx.globalAlpha=p.life;
+    drawGem(bctx,p.gem,p.x-6,p.y-6,12);
+    bctx.globalAlpha=1;
+  }
+
+  nctx.clearRect(0,0,80,80);
+  nctx.fillStyle='#07020f'; nctx.fillRect(0,0,80,80);
+  const ns=next.shape, nw=ns[0].length, nh=ns.length;
+  const ox=Math.round((80-nw*SZ)/2), oy=Math.round((80-nh*SZ)/2);
+  for(let y=0;y<nh;y++) for(let x=0;x<nw;x++) if(ns[y][x]) drawGem(nctx,next.gem,ox+x*SZ,oy+y*SZ,SZ);
+}
+
+function startLoop(){
+  cancelAnimationFrame(animId);
+  t0=performance.now(); dropAcc=0;
+  animId=requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e=>{
+  if(gameOver||paused) return;
+  if(e.key==='ArrowLeft'&&valid(current,-1,0)) current.x--;
+  else if(e.key==='ArrowRight'&&valid(current,1,0)) current.x++;
+  else if(e.key==='ArrowDown'){if(valid(current,0,1)){current.y++;score+=1;updateStats();}else lock();}
+  else if(e.key==='ArrowUp'){
+    const r=rotate(current.shape);
+    if(valid(current,0,0,r)) current.shape=r;
+    else if(valid(current,1,0,r)){current.shape=r;current.x++;}
+    else if(valid(current,-1,0,r)){current.shape=r;current.x--;}
+  }
+  else if(e.key===' '){
+    while(valid(current,0,1)){current.y++;score+=2;}
+    updateStats(); lock();
+  }
+  if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key)) e.preventDefault();
+});
+
+document.getElementById('start-btn').onclick=()=>{init();startLoop();};
+document.getElementById('pause-btn').onclick=()=>{
+  if(gameOver) return;
+  paused=!paused;
+  document.getElementById('pause-btn').textContent=paused?'계속하기':'일시정지';
+  if(!paused){t0=performance.now();animId=requestAnimationFrame(loop);}
+};
+document.getElementById('restart-btn').onclick=()=>{cancelAnimationFrame(animId);init();startLoop();};
+
+document.getElementById('m-left').onclick=()=>{if(!gameOver&&!paused&&valid(current,-1,0))current.x--;};
+document.getElementById('m-right').onclick=()=>{if(!gameOver&&!paused&&valid(current,1,0))current.x++;};
+document.getElementById('m-down').onclick=()=>{if(!gameOver&&!paused){if(valid(current,0,1)){current.y++;score+=1;updateStats();}else lock();}};
+document.getElementById('m-rotate').onclick=()=>{
+  if(!gameOver&&!paused){
+    const r=rotate(current.shape);
+    if(valid(current,0,0,r))current.shape=r;
+    else if(valid(current,1,0,r)){current.shape=r;current.x++;}
+    else if(valid(current,-1,0,r)){current.shape=r;current.x--;}
+  }
+};
+document.getElementById('m-drop').onclick=()=>{
+  if(!gameOver&&!paused){while(valid(current,0,1)){current.y++;score+=2;}updateStats();lock();}
+};
+
+initStars();
+draw(0);
+})();
+</script>
+</body>
+</html>
